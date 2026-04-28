@@ -1,0 +1,39 @@
+# --- secrets & local config ---
+.env
+personal.json
+config.toml
+
+# --- runtime state ---
+events.db
+.state
+panel_state.json
+
+# --- generated artifacts ---
+dashboard.html
+dashboard_latest.png
+cycle_*.png
+debug/
+logs/
+
+# --- Python ---
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+.Python
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- editors / OS ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+Snipaste*.png

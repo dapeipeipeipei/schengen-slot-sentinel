@@ -1,0 +1,74 @@
+# --------------------------------------------------------------------------
+# Schengen Slot Sentinel — example config
+#
+# Copy this file to config.toml and edit. The Python scripts read config.toml
+# (NOT config.toml.example). If config.toml is missing, the scripts fall back
+# to the hardcoded defaults baked into monitor.py / book.py — so the tool
+# will still run, but it will run for the author's chosen consulate and
+# months.
+# --------------------------------------------------------------------------
+
+
+[consulate]
+# Find these by navigating to your consulate's page on service2.diplo.de
+# and inspecting the URL bar. Example URL:
+#
+#   https://service2.diplo.de/rktermin/extern/appointment_showMonth.do
+#       ?locationCode=toro&realmId=146&categoryId=1056&dateStr=29.04.2026
+#
+# location_code — short slug for the consulate (e.g. "toro" = Toronto DE,
+#                 "brue" = Brussels DE, "lond" = London DE). Verify by
+#                 inspecting the URL on diplo.de — the slugs are not
+#                 documented and may change.
+# realm_id      — numeric realm ID (e.g. 146). Different consulates use
+#                 different realms.
+# category_id   — numeric appointment category (e.g. 1056 = Schengen short
+#                 stay at Toronto). Each consulate has its own category IDs.
+# label         — free-form human label, used in dashboard / Telegram DMs.
+location_code = "toro"
+realm_id = 146
+category_id = 1056
+label = "Toronto German Consulate Schengen short stay"
+
+
+[poll]
+# Months to check, in DD.MM.YYYY format (the day component is just any day
+# inside the month — diplo.de returns the whole calendar month).
+#
+# Order matters. The script walks the list in order and STOPS at the first
+# month that has any available slot. Put your earliest acceptable month
+# first.
+months_to_check = ["29.04.2026", "29.05.2026"]
+
+# How often to poll, in seconds. 300 = 5 minutes. Going below ~120 is
+# pointlessly aggressive; you'll just spend more on captchas without
+# meaningfully improving detection latency.
+poll_seconds = 300
+
+# Random jitter added on top of poll_seconds, in seconds. Keeps the
+# request cadence from looking like clockwork. Real interval per cycle
+# is poll_seconds + uniform(0, jitter_seconds).
+jitter_seconds = 60
+
+# How many times to retry the captcha within a single cycle before giving
+# up and waiting for the next cycle.
+captcha_retries = 3
+
+
+[telegram]
+# Bot token from @BotFather on Telegram.
+# Chat ID from @userinfobot — DM it and it replies with your numeric
+# Telegram user ID. Use that as chat_id for personal DMs.
+#
+# These can also live in .env as TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID.
+# .env wins if both are set.
+# bot_token = "1234567890:AA..."
+# chat_id   = "1234567890"
+
+
+[twocaptcha]
+# API key from your 2captcha.com Customer account. You need a prepaid
+# balance — the free tier won't solve.
+#
+# Can also live in .env as TWOCAPTCHA_API_KEY. .env wins if both are set.
+# api_key = "..."

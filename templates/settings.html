@@ -1,0 +1,189 @@
+{% extends "_base.html" %}
+{% block title %}Settings — Schengen Slot Sentinel{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1 class="page-title">Settings</h1>
+  <p class="page-subtitle">Edit poll behaviour. Saved values are written to <code style="font-family: 'JetBrains Mono', monospace; font-size: 12.5px;">config.toml</code>.</p>
+</div>
+
+<div class="layout-split">
+  <div class="stack-4">
+  <form method="post" class="stack-4">
+
+    <!-- Section 1: Date filter -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="h3">Date filter</h2>
+          <p class="page-subtitle" style="font-size: 12.5px; margin-top: 2px;">Which appointment dates do you want alerts for?</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="grid-form">
+          <div class="field">
+            <label class="label" for="date_range_from">Earliest date you'd accept</label>
+            <input type="date" id="date_range_from" name="date_range_from" value="{{ date_range_from_html }}" />
+          </div>
+          <div class="field">
+            <label class="label" for="date_range_to">Latest date you'd accept</label>
+            <input type="date" id="date_range_to" name="date_range_to" value="{{ date_range_to_html }}" />
+          </div>
+          <p class="help span-2">
+            Leave both empty to alert on <strong>any</strong> slot. Set both to alert only when a slot lands inside this window.
+            Slots outside the window are silent (still logged on the dashboard).
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Horizon / specific months -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="h3">Scan horizon</h2>
+          <p class="page-subtitle" style="font-size: 12.5px; margin-top: 2px;">How far ahead the bot looks each cycle.</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="grid-form">
+          <div class="field">
+            <label class="label" for="horizon_months">Horizon (months from today)</label>
+            <input type="number" id="horizon_months" name="horizon_months" min="0" max="12"
+                   value="{{ cfg.horizon_months }}" />
+            <p class="help">e.g. <code>2</code> &rarr; this month plus the next 2. Auto-rolls daily.</p>
+          </div>
+          <div class="field">
+            <label class="label" for="months_to_check">
+              Pin specific months
+              <span class="label-hint">power user</span>
+            </label>
+            <input type="text" id="months_to_check" name="months_to_check"
+                   value="{{ months_str }}" placeholder="empty = use horizon" />
+            <p class="help">Comma-separated <code>DD.MM.YYYY</code>. Overrides horizon when set.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: Polling cadence -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="h3">Polling cadence</h2>
+          <p class="page-subtitle" style="font-size: 12.5px; margin-top: 2px;">How often the bot probes the booking site.</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="grid-form">
+          <div class="field">
+            <label class="label" for="poll_seconds">Poll interval (seconds)</label>
+            <input type="number" id="poll_seconds" name="poll_seconds" min="60"
+                   value="{{ cfg.poll_seconds }}" />
+            <p class="help"><code>300</code> = every 5 min. Don't go below 180.</p>
+          </div>
+          <div class="field">
+            <label class="label" for="jitter_seconds">Jitter (seconds)</label>
+            <input type="number" id="jitter_seconds" name="jitter_seconds" min="0"
+                   value="{{ cfg.jitter_seconds }}" />
+            <p class="help">Random &plusmn; offset added to each interval.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <span class="help">Save first, then restart the affected script.</span>
+      <button type="submit" class="btn btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Save changes
+      </button>
+    </div>
+  </form>
+
+    <div class="card">
+      <div class="card-body">
+        <div class="row-between" style="flex-wrap: wrap; gap: 12px;">
+          <span class="help">Apply changes by restarting the affected script.</span>
+          <div class="btn-group">
+            <form method="post" action="{{ url_for('restart', name='monitor') }}" style="display: inline;">
+              <button type="submit" class="btn btn-warn btn-sm" {% if not statuses.monitor %}disabled{% endif %}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                Restart Monitor
+              </button>
+            </form>
+            <form method="post" action="{{ url_for('restart', name='book') }}" style="display: inline;">
+              <button type="submit" class="btn btn-warn btn-sm" {% if not statuses.book %}disabled{% endif %}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                Restart Book
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="stack-4">
+    <div class="card">
+      <div class="card-header"><h2 class="h3">Status</h2></div>
+      <div class="card-body">
+        <div class="kv-list">
+          <div class="kv-row">
+            <span class="k">config.toml</span>
+            {% if config_exists %}
+              <span class="badge badge-success">present</span>
+            {% else %}
+              <span class="badge">missing</span>
+            {% endif %}
+          </div>
+          <div class="kv-row">
+            <span class="k">monitor.py</span>
+            {% if statuses.monitor %}
+              <span class="badge badge-success"><span class="dot dot-running"></span>running</span>
+            {% else %}
+              <span class="badge"><span class="dot dot-stopped"></span>stopped</span>
+            {% endif %}
+          </div>
+          <div class="kv-row">
+            <span class="k">book.py</span>
+            {% if statuses.book %}
+              <span class="badge badge-success"><span class="dot dot-running"></span>running</span>
+            {% else %}
+              <span class="badge"><span class="dot dot-stopped"></span>stopped</span>
+            {% endif %}
+          </div>
+        </div>
+        <hr class="card-divider" />
+        <p class="help">
+          {% if config_exists %}
+            Values above override hardcoded defaults.
+          {% else %}
+            Saving will create <code>config.toml</code>.
+          {% endif %}
+          Changes only apply after a script restart &mdash; <code>monitor.py</code> reads config at launch.
+        </p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2 class="h3">Quick presets</h2></div>
+      <div class="card-body stack-3">
+        <div class="preset">
+          <div class="preset-title">Beat my current booking</div>
+          <div class="preset-body">Set <strong>Latest</strong> to one day before your held appointment. Leave <strong>Earliest</strong> empty.</div>
+        </div>
+        <div class="preset">
+          <div class="preset-title">Specific week only</div>
+          <div class="preset-body">Set both <strong>Earliest</strong> and <strong>Latest</strong> to that range.</div>
+        </div>
+        <div class="preset">
+          <div class="preset-title">Anything, anywhere</div>
+          <div class="preset-body">Leave both empty. The bot will alert on every slot it sees.</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+{% endblock %}

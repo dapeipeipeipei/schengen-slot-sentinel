@@ -1,0 +1,126 @@
+{% extends "_base.html" %}
+{% block title %}Tools — Schengen Slot Sentinel{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1 class="page-title">Tools</h1>
+  <p class="page-subtitle">Diagnostics and one-shot utilities.</p>
+</div>
+
+<div class="grid-2">
+
+  <!-- Telegram test -->
+  <div class="card tool-card">
+    <div class="card-body">
+      <div class="tool-head">
+        <div class="tool-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>
+        </div>
+        <div>
+          <div class="tool-title">Telegram test message</div>
+        </div>
+      </div>
+      <p class="tool-desc">Sends a "panel test @ &lt;timestamp&gt;" message via the bot defined in <code>.env</code>.</p>
+      <div class="tool-actions">
+        <button class="btn btn-primary btn-sm" data-action="/tools/telegram_test" data-target="telegram-out">Send test</button>
+      </div>
+      <pre id="telegram-out" class="tool-output"></pre>
+    </div>
+  </div>
+
+  <!-- 2Captcha balance -->
+  <div class="card tool-card">
+    <div class="card-body">
+      <div class="tool-head">
+        <div class="tool-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        </div>
+        <div>
+          <div class="tool-title">2Captcha balance</div>
+        </div>
+      </div>
+      <p class="tool-desc">Calls <code>2captcha.com/res.php?action=getbalance</code> using your API key.</p>
+      <div class="tool-actions">
+        <button class="btn btn-primary btn-sm" data-action="/tools/captcha_balance" data-target="captcha-out">Check balance</button>
+      </div>
+      <pre id="captcha-out" class="tool-output"></pre>
+    </div>
+  </div>
+
+  <!-- Export CSV -->
+  <div class="card tool-card">
+    <div class="card-body">
+      <div class="tool-head">
+        <div class="tool-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </div>
+        <div>
+          <div class="tool-title">Export cycles to CSV</div>
+        </div>
+      </div>
+      <p class="tool-desc">Downloads every row in <code>events.db</code>'s <code>cycles</code> table.</p>
+      <div class="tool-actions">
+        <a href="/tools/export_csv" class="btn btn-primary btn-sm">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download CSV
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clear debug -->
+  <div class="card tool-card">
+    <div class="card-body">
+      <div class="tool-head">
+        <div class="tool-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>
+        </div>
+        <div>
+          <div class="tool-title">Clear debug screenshots</div>
+        </div>
+      </div>
+      <p class="tool-desc">Deletes <code>debug/cycle_*.png</code>, keeping the 10 most recent for context.</p>
+      <div class="tool-actions">
+        <button class="btn btn-warn btn-sm" data-action="/tools/clear_debug" data-target="debug-out">Clear (keep 10)</button>
+      </div>
+      <pre id="debug-out" class="tool-output"></pre>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('button[data-action]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var target = document.getElementById(btn.dataset.target);
+    if (!target) return;
+    target.classList.remove('ok', 'err');
+    target.classList.add('show');
+    target.textContent = 'working…';
+    btn.disabled = true;
+    fetch(btn.dataset.action, { method: 'POST' })
+      .then(function (r) {
+        return r.json().then(function (j) { return { status: r.status, json: j }; });
+      })
+      .then(function (res) {
+        target.textContent = JSON.stringify(res.json, null, 2);
+        if (res.json && res.json.ok === false) {
+          target.classList.add('err');
+        } else if (res.status >= 200 && res.status < 300) {
+          target.classList.add('ok');
+        } else {
+          target.classList.add('err');
+        }
+      })
+      .catch(function (e) {
+        target.textContent = 'error: ' + e;
+        target.classList.add('err');
+      })
+      .finally(function () { btn.disabled = false; });
+  });
+});
+</script>
+{% endblock %}

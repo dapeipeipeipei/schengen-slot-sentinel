@@ -1,0 +1,153 @@
+{% extends "_base.html" %}
+{% block title %}Logs — Schengen Slot Sentinel{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1 class="page-title">Logs</h1>
+  <p class="page-subtitle">Live tail over Server-Sent Events. Switch between scripts without reloading.</p>
+</div>
+
+<div class="card card-flush">
+  <div class="log-toolbar">
+    <div class="log-toolbar-left">
+      <div class="pill-select" id="log-select">
+        {% for s in scripts %}
+          <input type="radio" name="logname" id="logsel-{{ s }}" value="{{ s }}" {% if loop.first %}checked{% endif %} />
+          <label for="logsel-{{ s }}">{{ s }}.log</label>
+        {% endfor %}
+      </div>
+      <span id="log-status" class="conn-status idle">
+        <span class="dot"></span>
+        <span id="log-status-text">disconnected</span>
+      </span>
+    </div>
+    <div class="log-toolbar-right">
+      <label class="toggle">
+        <input id="log-autoscroll" type="checkbox" checked />
+        <span class="switch"></span>
+        <span>Auto-scroll</span>
+      </label>
+      <button id="log-pause" class="btn btn-ghost btn-sm" type="button">
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
+        Pause
+      </button>
+      <button id="log-clear" class="btn btn-secondary btn-sm" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        Clear
+      </button>
+    </div>
+  </div>
+  <pre id="log-pane" class="log-pane mono"></pre>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var pane    = document.getElementById('log-pane');
+  var statusEl= document.getElementById('log-status');
+  var statusTx= document.getElementById('log-status-text');
+  var autoEl  = document.getElementById('log-autoscroll');
+  var pauseEl = document.getElementById('log-pause');
+  var clearEl = document.getElementById('log-clear');
+  var radios  = document.querySelectorAll('#log-select input[name="logname"]');
+
+  var es = null;
+  var paused = false;
+  var buffer = [];
+  var MAX_LINES = 5000;
+
+  function setStatus(state, text) {
+    statusEl.classList.remove('idle', 'live', 'error');
+    statusEl.classList.add(state);
+    statusTx.textContent = text;
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function colorize(line) {
+    var safe = escapeHtml(line);
+    // Match level tokens like [ERROR], [WARN], INFO:, etc.
+    if (/\b(ERROR|CRITICAL|FATAL|Traceback|Exception)\b/i.test(line)) {
+      return '<span class="lvl-error">' + safe + '</span>';
+    }
+    if (/\b(WARN|WARNING)\b/i.test(line)) {
+      return '<span class="lvl-warn">' + safe + '</span>';
+    }
+    if (/\b(SUCCESS|OK|hit|booked)\b/i.test(line)) {
+      return '<span class="lvl-ok">' + safe + '</span>';
+    }
+    if (/\b(INFO|DEBUG)\b/i.test(line)) {
+      return '<span class="lvl-info">' + safe + '</span>';
+    }
+    return safe;
+  }
+
+  function appendLine(line) {
+    if (paused) {
+      buffer.push(line);
+      if (buffer.length > MAX_LINES) buffer.shift();
+      return;
+    }
+    pane.insertAdjacentHTML('beforeend', colorize(line) + '\n');
+    // Cap visible lines
+    var lines = pane.childNodes;
+    if (lines.length > MAX_LINES * 2) {
+      pane.innerHTML = pane.innerHTML.split('\n').slice(-MAX_LINES).join('\n');
+    }
+    if (autoEl.checked) pane.scrollTop = pane.scrollHeight;
+  }
+
+  function flushBuffer() {
+    if (!buffer.length) return;
+    var html = buffer.map(colorize).join('\n') + '\n';
+    pane.insertAdjacentHTML('beforeend', html);
+    buffer = [];
+    if (autoEl.checked) pane.scrollTop = pane.scrollHeight;
+  }
+
+  function connect(name) {
+    if (es) { try { es.close(); } catch (_) {} }
+    pane.innerHTML = '';
+    buffer = [];
+    setStatus('idle', 'connecting…');
+    es = new EventSource('/logs/stream?name=' + encodeURIComponent(name));
+    es.addEventListener('hello', function (e) {
+      setStatus('live', 'live · ' + e.data);
+    });
+    es.onmessage = function (e) {
+      appendLine(e.data);
+    };
+    es.onerror = function () {
+      setStatus('error', 'reconnecting…');
+    };
+  }
+
+  radios.forEach(function (r) {
+    r.addEventListener('change', function () {
+      if (r.checked) connect(r.value);
+    });
+  });
+
+  clearEl.addEventListener('click', function () {
+    pane.innerHTML = '';
+    buffer = [];
+  });
+
+  pauseEl.addEventListener('click', function () {
+    paused = !paused;
+    pauseEl.innerHTML = paused
+      ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Resume'
+      : '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg> Pause';
+    if (!paused) flushBuffer();
+  });
+
+  // initial connection
+  var initial = document.querySelector('#log-select input[name="logname"]:checked');
+  if (initial) connect(initial.value);
+})();
+</script>
+{% endblock %}

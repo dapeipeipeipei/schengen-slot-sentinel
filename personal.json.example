@@ -1,0 +1,15 @@
+{
+  "_comment_top": "Copy this file to personal.json and fill in. Booker reads ./personal.json (NOT .example).",
+  "_comment_format": "Use exactly the format hinted in each field. Do not include keys you don't know.",
+
+  "lastname": "pei",
+  "firstname": "wenshuo",
+  "email": "peiwenshuo@gmail.com",
+  "emailRepeat": "peiwenshuo@gmail.com",
+  "phone": "+14385281754",
+  "dateOfBirth": "11.03.1999",
+  "passportNumber": "EA3437129",
+  "nationality": "Chinese",
+  "numberOfApplicants": "1",
+  "reasonForTravel": "Research intership"
+}
