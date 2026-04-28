@@ -1,0 +1,40 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  booking-flow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ hashFiles('requirements.txt') }}
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Install Playwright browsers
+        run: python -m playwright install --with-deps chromium
+      - name: Run mock booking flow test
+        env:
+          TELEGRAM_BOT_TOKEN: dummy
+          TELEGRAM_CHAT_ID: "0"
+          TWOCAPTCHA_API_KEY: dummy
+        run: python test_booking_flow.py
+      - name: Run adversarial booking test
+        env:
+          TELEGRAM_BOT_TOKEN: dummy
+          TELEGRAM_CHAT_ID: "0"
+          TWOCAPTCHA_API_KEY: dummy
+        run: python test_booking_adversarial.py
